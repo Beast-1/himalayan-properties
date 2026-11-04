@@ -1,0 +1,28 @@
+.DS_Store
+.env
+/node_modules/
+*.tsbuildinfo
+
+# React Router
+/.react-router/
+/build/
+
+# Cloudflare
+.mf
+.wrangler
+.dev.vars*
+worker-configuration.d.ts
+
+!.dev.vars.example
+!.env.example
+
+# Private to the business, deployed to Cloudflare from the local copy and kept out of GitHub:
+# the name, domain, slogans and contact details, the Cloudflare ids (templates: app/business.example.ts,
+# wrangler.example.jsonc), and the brand images and photos (see README).
+app/business.ts
+wrangler.jsonc
+public/assets/brand/
+public/assets/photos/
+public/favicon.ico
+public/apple-touch-icon.png
+public/og-image.jpg

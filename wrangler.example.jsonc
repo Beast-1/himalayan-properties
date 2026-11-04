@@ -1,0 +1,40 @@
+// Template for wrangler.jsonc, which holds the real account and database ids and is kept out of
+// GitHub. Copy it to wrangler.jsonc and fill in the two ids (wrangler whoami, wrangler d1 list).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "property-site",
+	// The client's Cloudflare account. Worker, D1 and R2 must
+	// share one account; pinning it makes a deploy from any other login fail instead of misfire.
+	"account_id": "<cloudflare-account-id>",
+	"compatibility_date": "2026-09-03",
+	"main": "./workers/app.ts",
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	// Wrangler switches the workers.dev address off whenever "routes" is present unless this is set.
+	"workers_dev": true,
+	"preview_urls": false,
+	// The real domain. Custom Domains create their own DNS records and certificates, so the zone
+	// must stay on this Cloudflare account. www is attached only so the Worker can redirect it.
+	"routes": [
+		{ "pattern": "example.com", "custom_domain": true },
+		{ "pattern": "www.example.com", "custom_domain": true }
+	],
+	// D1: listings, List Property submissions, enquiries, settings, admin accounts, rate-limit counters.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "property-site-db",
+			"database_id": "<d1-database-id>",
+			"migrations_dir": "migrations"
+		}
+	],
+	// R2: property photos and videos from the admin panel and the List Property form, served at /media/:name.
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "property-site-media"
+		}
+	]
+}

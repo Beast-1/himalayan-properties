@@ -1,0 +1,123 @@
+@import "tailwindcss" source(".");
+@import "@fontsource/josefin-sans/400.css";
+@import "@fontsource/josefin-sans/500.css";
+@import "@fontsource/josefin-sans/600.css";
+@import "@fontsource/josefin-sans/700.css";
+@import "@fontsource/josefin-sans/400-italic.css";
+@import "@fontsource/cinzel/400.css";
+@import "@fontsource/cinzel/500.css";
+@import "@fontsource/cinzel/600.css";
+@import "@fontsource/cinzel/700.css";
+
+@theme {
+  --font-sans: "Josefin Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cinzel", ui-serif, Georgia, serif;
+
+  /* Deep midnight navy — primary dark surface */
+  --color-navy-950: #03060c;
+  --color-navy-900: #070f1c;
+  --color-navy-800: #0c1728;
+
+  /* Cool neutrals — light surfaces + body text */
+  --color-mist-50: #f8f9fb;
+  --color-mist-100: #eef1f5;
+  --color-mist-200: #e2e7ee;
+  --color-ink-900: #0c1220;
+  --color-ink-700: #384153;
+  --color-ink-500: #667085;
+
+  /* Icy blue — accent, links, primary actions */
+  --color-ice-100: #eaf2fb;
+  --color-ice-300: #a3c6ea;
+  --color-ice-400: #6fa0d6;
+  --color-ice-500: #4578b5; /* darkest shade that still gives white button text 4.5:1 contrast */
+  --color-ice-600: #37639b;
+
+  /* Restrained warm accent — used sparingly */
+  --color-brass-400: #c7a568;
+
+  --shadow-soft: 0 1px 2px rgba(4, 9, 20, 0.04), 0 8px 24px -12px rgba(4, 9, 20, 0.18);
+  --shadow-card: 0 1px 1px rgba(4, 9, 20, 0.03), 0 16px 40px -20px rgba(4, 9, 20, 0.35);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  @apply bg-mist-50 text-ink-900 antialiased;
+}
+
+::selection {
+  background: var(--color-ice-300);
+  color: var(--color-navy-950);
+}
+
+/* Scroll-reveal primitive — see components/ui/Reveal.tsx */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Compact phone/tablet header — see components/layout/Navbar.tsx */
+@keyframes nav-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nav-swap-in {
+  animation: nav-swap-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-swap-in {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* iOS Safari zooms the whole page when a focused field's text is under 16px.
+   Un-layered on purpose: it must beat Tailwind's layered `text-sm` utilities.
+   Phones by width, tablets and landscape phones by touch input. */
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Drop the 300ms double-tap-to-zoom delay on everything tappable */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+label {
+  touch-action: manipulation;
+}
+
+/* Balanced text wrapping for headlines */
+.text-balance {
+  text-wrap: balance;
+}
