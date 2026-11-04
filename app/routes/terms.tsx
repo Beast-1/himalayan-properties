@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Container } from "~/components/ui/Container";
+import { LegalDocument, legalLinkClass, list, sectionRef, type LegalSection } from "~/components/legal/LegalDocument";
 import { siteConfig } from "~/config";
 import { pageMeta } from "~/lib/seo";
 import type { Route } from "./+types/terms";
@@ -15,28 +14,6 @@ export function meta({ matches }: Route.MetaArgs) {
     // Legal pages are kept out of search results.
     noindex: true,
   });
-}
-
-/** A clause that opens with a sentence and goes on as a lettered list. */
-interface ListClause {
-  kind: "list";
-  lead: ReactNode;
-  items: ReactNode[];
-}
-type Clause = ReactNode | ListClause;
-
-interface Section {
-  id: string;
-  title: string;
-  clauses: Clause[];
-}
-
-function list(lead: ReactNode, items: ReactNode[]): ListClause {
-  return { kind: "list", lead, items };
-}
-
-function isList(clause: Clause): clause is ListClause {
-  return typeof clause === "object" && clause !== null && "kind" in clause && clause.kind === "list";
 }
 
 const { name, contact } = siteConfig;
@@ -74,21 +51,15 @@ const order = [
 
 type SectionId = (typeof order)[number];
 
-function Ref({ to }: { to: SectionId }) {
-  return (
-    <a href={`#${to}`} className="text-ice-600 underline decoration-ice-300 underline-offset-2 hover:text-ice-500">
-      section {order.indexOf(to) + 1}
-    </a>
-  );
-}
+const Ref = sectionRef(order);
 
 const privacyLink = (
-  <Link to="/privacy" className="text-ice-600 underline decoration-ice-300 underline-offset-2 hover:text-ice-500">
+  <Link to="/privacy" className={legalLinkClass}>
     Privacy Policy
   </Link>
 );
 
-const sections: Record<SectionId, Omit<Section, "id">> = {
+const sections: Record<SectionId, Omit<LegalSection, "id">> = {
   about: {
     title: "About these terms",
     clauses: [
@@ -182,7 +153,7 @@ const sections: Record<SectionId, Omit<Section, "id">> = {
         We will never ask for your card details, OTPs or passwords, or ask you to pay into a personal account on
         the strength of a call or a message alone. If anyone claiming to be from {name} asks you for money, call us
         on{" "}
-        <a href={tel} className="text-ice-600 underline decoration-ice-300 underline-offset-2">
+        <a href={tel} className={legalLinkClass}>
           {contact.phone}
         </a>{" "}
         before you pay.
@@ -365,7 +336,7 @@ const sections: Record<SectionId, Omit<Section, "id">> = {
         [
           <>
             Phone and WhatsApp:{" "}
-            <a href={tel} className="text-ice-600 underline decoration-ice-300 underline-offset-2">
+            <a href={tel} className={legalLinkClass}>
               {contact.phone}
             </a>
           </>,
@@ -373,7 +344,7 @@ const sections: Record<SectionId, Omit<Section, "id">> = {
             ? [
                 <>
                   Email:{" "}
-                  <a href={`mailto:${contact.email}`} className="text-ice-600 underline decoration-ice-300 underline-offset-2">
+                  <a href={`mailto:${contact.email}`} className={legalLinkClass}>
                     {contact.email}
                   </a>
                 </>,
@@ -393,85 +364,18 @@ const summary = [
   "Listings, prices, sizes and photos are information only. They are not an offer, and they can change.",
   "Check every property yourself, with your own lawyer, before you pay anything. Our checks do not replace yours.",
   "We never take payments through this website. Pay only under a signed agreement, into the account it names.",
+  <>
+    Our liability is limited as set out in <Ref to="liability" />. The full terms below are what apply.
+  </>,
 ];
 
 export default function Terms() {
   return (
-    <div className="bg-white pb-24 pt-32 sm:pt-36">
-      <Container className="max-w-3xl">
-        <p className="mb-3 text-xs font-medium uppercase tracking-[0.22em] text-ice-600">Legal</p>
-        <h1 className="font-display text-[1.75rem] leading-[1.14] text-navy-950 sm:text-4xl">Terms &amp; Conditions</h1>
-        <p className="mt-3 text-sm text-ink-500">Last updated {LAST_UPDATED}</p>
-
-        <div className="mt-8 rounded-2xl bg-mist-100 p-5 sm:p-6">
-          <h2 className="font-display text-lg text-navy-950">The short version</h2>
-          <ul className="mt-3 space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-700">
-            {summary.map((point) => (
-              <li key={point} className="flex gap-3">
-                <span aria-hidden className="mt-[0.6rem] h-1 w-3 shrink-0 bg-brass-400" />
-                {point}
-              </li>
-            ))}
-            <li className="flex gap-3">
-              <span aria-hidden className="mt-[0.6rem] h-1 w-3 shrink-0 bg-brass-400" />
-              <span>
-                Our liability is limited as set out in <Ref to="liability" />. The full terms below are what apply.
-              </span>
-            </li>
-          </ul>
-        </div>
-
-        <nav aria-label="Contents" className="mt-10 border-y border-mist-200 py-6">
-          <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-ink-500">Contents</h2>
-          <ol className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-            {order.map((id, i) => (
-              <li key={id}>
-                <a href={`#${id}`} className="flex gap-2 py-1 text-ink-700 transition-colors hover:text-ice-600">
-                  <span className="w-6 shrink-0 tabular-nums text-ink-500">{i + 1}.</span>
-                  {sections[id].title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="mt-10 space-y-12">
-          {order.map((id, i) => (
-            <section key={id} id={id} className="scroll-mt-28">
-              <h2 className="font-display text-xl text-navy-950">
-                <span className="mr-2 text-ice-600">{i + 1}.</span>
-                {sections[id].title}
-              </h2>
-              <ol className="mt-4 space-y-3.5 text-[0.9375rem] leading-relaxed text-ink-700">
-                {sections[id].clauses.map((clause, j) => (
-                  <li key={j} className="flex gap-3">
-                    <span className="w-9 shrink-0 tabular-nums text-ink-500">
-                      {i + 1}.{j + 1}
-                    </span>
-                    <div className="min-w-0">
-                      {isList(clause) ? (
-                        <>
-                          {clause.lead}
-                          <ol className="mt-2.5 space-y-2">
-                            {clause.items.map((item, k) => (
-                              <li key={k} className="flex gap-2.5">
-                                <span className="w-6 shrink-0 text-ink-500">({String.fromCharCode(97 + k)})</span>
-                                <span className="min-w-0">{item}</span>
-                              </li>
-                            ))}
-                          </ol>
-                        </>
-                      ) : (
-                        clause
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      </Container>
-    </div>
+    <LegalDocument
+      title="Terms & Conditions"
+      updated={LAST_UPDATED}
+      summary={summary}
+      sections={order.map((id) => ({ id, ...sections[id] }))}
+    />
   );
 }
