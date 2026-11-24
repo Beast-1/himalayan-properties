@@ -4,7 +4,7 @@ import { siteConfig } from "~/config";
 import { pageMeta } from "~/lib/seo";
 import type { Route } from "./+types/privacy";
 
-const LAST_UPDATED = "4 November 2026";
+const LAST_UPDATED = "5 November 2026";
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageMeta(matches, {
@@ -74,7 +74,7 @@ const sections: Record<SectionId, Omit<LegalSection, "id">> = {
         "from WhatsApp messages, calls and emails: your number or address, your name and whatever you choose to tell us;",
         "when you go ahead with a purchase, sale or other service: the identity and property documents needed for that transaction, under the agreement for it;",
         "from your visit: technical details such as your IP address, browser and device type and the pages you open, which are handled by our hosting provider to deliver and protect the website;",
-        "for our staff only: the name, email address and password of each team member who signs in to manage the website (passwords are stored only in a scrambled, one-way form).",
+        "for our staff only: the name, username or email address, mobile number and Telegram account of each team member who signs in to manage the website, and their password (stored only in a scrambled, one-way form).",
       ]),
       "The public website does not ask for card or bank details, Aadhaar or other government ID numbers, or passwords.",
       "Photos can carry hidden details, such as where and when they were taken. Large photos are resized in your browser before they are uploaded, which removes those details; for small photos, remove them first if you would rather not share them.",

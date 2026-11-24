@@ -93,7 +93,7 @@ export const siteConfig = {
   /** Journey: Land → Site Visit → Verification → Purchase → Design → Construction → Second Home */
   journey: [
     { step: "01", title: "Land", body: "We shortlist verified plots that match your budget and purpose." },
-    { step: "02", title: "Site Visit", body: "You walk the ground with us — no buying decisions over a phone call." },
+    { step: "02", title: "Site Visit", body: "You walk the ground with us. No buying decisions over a phone call." },
     { step: "03", title: "Verification", body: "Title, boundary and access checked before an offer is made." },
     { step: "04", title: "Purchase", body: "A transparent process, documented end to end." },
     { step: "05", title: "Design", body: "Your cottage laid out around the site, not a stock floor plan." },
@@ -103,7 +103,7 @@ export const siteConfig = {
 
   /** LAND → HOME → RENTAL → MANAGEMENT → SUSTAINABLE LIVING */
   businessModel: [
-    { title: "Land", body: "Verified plots across the Kalimpong hills." },
+    { title: "Land", body: "Verified plots across the hills of North Bengal." },
     { title: "Home", body: "Cottages designed and built for the site they sit on." },
     { title: "Rental", body: "Optional rental potential when you're not using it yourself." },
     { title: "Management", body: "We look after the property in your absence." },
@@ -115,7 +115,7 @@ export const siteConfig = {
     { title: "Rainwater Harvesting", body: "Collection and storage built into the design, not added after." },
     { title: "Natural Ventilation", body: "Orientation and openings designed around the hill breeze." },
     { title: "Food Gardens", body: "Space set aside for a kitchen garden on larger plots." },
-    { title: "Energy Efficiency", body: "Materials and glazing chosen for the Kalimpong climate." },
+    { title: "Energy Efficiency", body: "Materials and glazing chosen for the hill climate of North Bengal." },
     { title: "Waste Management", body: "Composting and responsible waste handling on every build." },
   ],
 } as const;

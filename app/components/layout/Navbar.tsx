@@ -113,7 +113,7 @@ export function Navbar() {
           role="search"
           onSubmit={handleCompactSearch}
           className={cn(
-            "min-w-0 max-w-[12rem] flex-1 items-center gap-2 rounded-lg border px-3.5 transition-colors sm:max-w-xs lg:hidden",
+            "min-w-0 max-w-[12rem] flex-1 items-center gap-2 rounded-none border px-3.5 transition-colors sm:max-w-xs lg:hidden",
             compact ? "nav-swap-in flex" : "hidden",
             light ? "border-navy-950/10 bg-navy-950/[0.04]" : "border-white/15 bg-white/10"
           )}
@@ -155,7 +155,7 @@ export function Navbar() {
                   <span
                     className={cn(
                       "absolute inset-x-0 -bottom-0.5 h-px transition-opacity",
-                      light ? "bg-ice-600" : "bg-ice-300",
+                      light ? "bg-brass-600" : "bg-brass-400",
                       isActive ? "opacity-100" : "opacity-0"
                     )}
                   />
@@ -171,7 +171,7 @@ export function Navbar() {
             target="_blank"
             rel="noreferrer"
             className={cn(
-              "group inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-5 py-2.5 text-sm transition-colors",
+              "group inline-flex items-center gap-2 whitespace-nowrap rounded-none border px-5 py-2.5 text-sm transition-colors",
               light
                 ? "border-navy-950/15 text-navy-950 hover:border-navy-950/30 hover:bg-navy-950/5"
                 : "border-white/25 text-white hover:border-white/50 hover:bg-white/5"
@@ -190,7 +190,7 @@ export function Navbar() {
           aria-expanded={menuOpen}
           aria-label="Toggle menu"
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full lg:hidden",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-none lg:hidden",
             light ? "text-navy-950" : "text-white"
           )}
         >
@@ -247,7 +247,7 @@ export function Navbar() {
               href={siteVisitLink}
               target="_blank"
               rel="noreferrer"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-ice-500 px-5 py-3 text-sm font-medium text-white"
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-none bg-brass-400 px-5 py-3 text-sm font-medium text-navy-950"
             >
               Book a Private Site Visit
               <span aria-hidden>→</span>

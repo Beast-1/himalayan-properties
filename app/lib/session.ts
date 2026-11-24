@@ -7,7 +7,9 @@
  */
 
 const COOKIE_NAME = "hp_admin_session";
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+// Idle timeout: every admin request and the page's heartbeat push this forward, so a person who is
+// working stays signed in and one who stops for 5 minutes has to enter the password again.
+const SESSION_TTL_MS = 5 * 60 * 1000;
 
 function toBase64Url(bytes: ArrayBuffer | Uint8Array): string {
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -82,7 +84,7 @@ export function readSessionCookie(request: Request): string | undefined {
 }
 
 export function setSessionCookieHeader(value: string): string {
-  return `${COOKIE_NAME}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
+  return `${COOKIE_NAME}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax`;
 }
 
 export function clearSessionCookieHeader(): string {

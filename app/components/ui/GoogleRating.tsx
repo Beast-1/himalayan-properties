@@ -1,9 +1,12 @@
 import { useGoogleRating } from "~/lib/use-google-rating";
 import { cn } from "~/lib/utils";
 
-/** Google star rating line for dark surfaces: "4.9 ★★★★★ | 23 Google reviews". Reads the rating
- * edited in /admin/settings; renders nothing when it is switched off. */
-export function GoogleRating({ className }: { className?: string }) {
+/**
+ * Google star rating line: "4.9 ★★★★★ | 23 Google reviews". Reads the rating edited in
+ * /admin/settings; renders nothing when it is switched off. `tone="dark"` (the default) is for a
+ * dark surface, such as the hero photo; `tone="light"` is for a white or pale background.
+ */
+export function GoogleRating({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
   const g = useGoogleRating();
   if (!g) return null;
 
@@ -13,7 +16,8 @@ export function GoogleRating({ className }: { className?: string }) {
       target="_blank"
       rel="noreferrer"
       className={cn(
-        "inline-flex min-h-11 items-center gap-3 text-sm text-white transition-opacity hover:opacity-85",
+        "inline-flex min-h-11 items-center gap-3 text-sm transition-opacity hover:opacity-85",
+        tone === "light" ? "text-navy-950" : "text-white",
         className
       )}
     >
@@ -26,8 +30,8 @@ export function GoogleRating({ className }: { className?: string }) {
           <StarIcon key={i} filled={g.rating >= i + 0.75} half={g.rating > i + 0.25 && g.rating < i + 0.75} />
         ))}
       </span>
-      <span aria-hidden className="h-5 w-px bg-white/30" />
-      <span className="text-white/75">{g.reviewCount} Google reviews</span>
+      <span aria-hidden className={cn("h-5 w-px", tone === "light" ? "bg-navy-950/20" : "bg-white/30")} />
+      <span className={tone === "light" ? "text-ink-500" : "text-white/75"}>{g.reviewCount} Google reviews</span>
     </a>
   );
 }

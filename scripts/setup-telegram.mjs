@@ -87,6 +87,12 @@ if (process.stdin.isTTY) {
 }
 
 const updates = await telegram(token, "getUpdates", { limit: 100 });
+if (updates.error_code === 409) {
+  die(
+    "The bot's webhook is on, so Telegram won't hand over its messages this way. Staff now link their own chat\n" +
+      "through the bot (invite them on the Team page), or run `node scripts/telegram-webhook.mjs --remove` first. Nothing was changed."
+  );
+}
 const chats = new Map();
 for (const u of updates.result ?? []) {
   const chat = (u.message ?? u.edited_message ?? u.channel_post ?? u.my_chat_member)?.chat;

@@ -28,3 +28,13 @@ export async function requireAdmin(request: Request, env: Env): Promise<Admin> {
   }
   return admin;
 }
+
+/**
+ * For what only a main admin may do: approving or deleting listings, and managing the team. An
+ * assistant gets a 403, so the check holds even if they post the form by hand.
+ */
+export async function requireMainAdmin(request: Request, env: Env): Promise<Admin> {
+  const admin = await requireAdmin(request, env);
+  if (admin.role !== "admin") throw new Response("Only a main admin can do this.", { status: 403 });
+  return admin;
+}

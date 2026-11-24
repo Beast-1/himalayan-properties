@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { requireAdmin } from "~/lib/auth";
-import { getPropertiesFromD1 } from "~/lib/db";
+import { getListingReviews, getPropertiesFromD1 } from "~/lib/db";
 import { cloudflareContext } from "~/lib/cloudflare-context";
 import { Badge } from "~/components/ui/Badge";
 import { CheckIcon, PlusIcon } from "~/components/admin/icons";
@@ -8,9 +8,9 @@ import type { Route } from "./+types/admin.properties";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
-  await requireAdmin(request, env);
-  const properties = await getPropertiesFromD1(env.DB);
-  return { properties };
+  const admin = await requireAdmin(request, env);
+  const [properties, reviews] = await Promise.all([getPropertiesFromD1(env.DB), getListingReviews(env.DB)]);
+  return { properties, reviews, isMainAdmin: admin.role === "admin" };
 }
 
 const statusTone = {
@@ -26,7 +26,9 @@ const statusLabel = {
 } as const;
 
 export default function AdminProperties({ loaderData }: Route.ComponentProps) {
-  const { properties } = loaderData;
+  const { properties, reviews, isMainAdmin } = loaderData;
+  const waiting = properties.filter((p) => reviews[p.id]?.approval === "pending").length;
+  const deletions = properties.filter((p) => reviews[p.id]?.deleteRequestedAt).length;
 
   return (
     <div>
@@ -40,6 +42,18 @@ export default function AdminProperties({ loaderData }: Route.ComponentProps) {
           Add Property
         </Link>
       </div>
+
+      {(waiting > 0 || deletions > 0) && (
+        <p className="mt-6 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          {[
+            waiting > 0 ? `${waiting} ${waiting === 1 ? "listing is" : "listings are"} waiting for approval` : null,
+            deletions > 0 ? `${deletions} ${deletions === 1 ? "deletion is" : "deletions are"} requested` : null,
+          ]
+            .filter(Boolean)
+            .join(" and ")}
+          {isMainAdmin ? ". Open a marked listing to decide." : ". A main admin will decide."}
+        </p>
+      )}
 
       <div className="mt-8 overflow-x-auto rounded-2xl bg-white shadow-card ring-1 ring-navy-950/[0.04]">
         <table className="w-full text-left text-sm">
@@ -57,7 +71,19 @@ export default function AdminProperties({ loaderData }: Route.ComponentProps) {
           <tbody>
             {properties.map((p) => (
               <tr key={p.id} className="border-b border-mist-100 transition-colors last:border-0 hover:bg-mist-50/60">
-                <td className="px-5 py-3 text-navy-950">{p.title}</td>
+                <td className="px-5 py-3 text-navy-950">
+                  {p.title}
+                  {reviews[p.id]?.approval === "pending" && (
+                    <span className="ml-2 align-middle">
+                      <Badge tone="warning">Awaiting approval</Badge>
+                    </span>
+                  )}
+                  {reviews[p.id]?.deleteRequestedAt && (
+                    <span className="ml-2 align-middle">
+                      <Badge tone="danger">Deletion requested</Badge>
+                    </span>
+                  )}
+                </td>
                 <td className="px-5 py-3 capitalize text-ink-500">{p.tier.replace("-", " ")}</td>
                 <td className="px-5 py-3">
                   <Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge>

@@ -1,6 +1,9 @@
+import { useEffect } from "react";
 import { Form, NavLink, Outlet } from "react-router";
+import { adminLabel } from "~/lib/admins";
 import { requireAdmin } from "~/lib/auth";
 import { cloudflareContext } from "~/lib/cloudflare-context";
+import { createSessionCookieValue, readSessionCookie, setSessionCookieHeader, verifySessionCookieValue } from "~/lib/session";
 import { cn } from "~/lib/utils";
 import {
   DashboardIcon,
@@ -22,16 +25,24 @@ import { siteConfig } from "~/config";
  * loader and hand the data to anyone. Each child loader also checks, as a backstop.
  */
 export const middleware: Route.MiddlewareFunction[] = [
-  async ({ request, context }) => {
+  async ({ request, context }, next) => {
     const { env } = context.get(cloudflareContext);
     await requireAdmin(request, env);
+    const claims = await verifySessionCookieValue(readSessionCookie(request), env.SESSION_SECRET);
+    const response = await next();
+    if (!claims) return response;
+    // Sliding timeout: each request hands back a fresh cookie, so the 5 minutes count from the last use.
+    const cookie = await createSessionCookieValue(env.SESSION_SECRET, claims);
+    const headers = new Headers(response.headers);
+    headers.append("Set-Cookie", setSessionCookieHeader(cookie));
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 ];
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const admin = await requireAdmin(request, env);
-  return { email: admin.email };
+  return { who: adminLabel(admin), isMainAdmin: admin.role === "admin" };
 }
 
 const navItems = [
@@ -42,6 +53,11 @@ const navItems = [
   { to: "/admin/team", label: "Team", icon: TeamIcon },
   { to: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
+
+/** An assistant can't manage the team, but still needs a way to change their own password. */
+function navFor(isMainAdmin: boolean) {
+  return isMainAdmin ? navItems : navItems.map((item) => (item.to === "/admin/team" ? { ...item, label: "My account" } : item));
+}
 
 function LogoutButton({ className }: { className?: string }) {
   return (
@@ -60,7 +76,38 @@ function LogoutButton({ className }: { className?: string }) {
   );
 }
 
+const PING_EVERY_MS = 60 * 1000;
+
+/**
+ * While the person is typing, tapping or scrolling, tell the server now and then so the 5-minute idle
+ * timeout does not end a long edit. If it has already run out, go to the login page.
+ */
+function useKeepAlive() {
+  useEffect(() => {
+    let last = Date.now();
+    async function ping() {
+      last = Date.now();
+      try {
+        const res = await fetch("/admin/api/ping", { credentials: "same-origin" });
+        if (res.redirected && new URL(res.url).pathname === "/admin/login") window.location.assign(res.url);
+      } catch {
+        // Offline for a moment: the next activity tries again.
+      }
+    }
+    function onActivity() {
+      if (document.visibilityState === "visible" && Date.now() - last > PING_EVERY_MS) void ping();
+    }
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, onActivity, { passive: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, onActivity);
+    };
+  }, []);
+}
+
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
+  useKeepAlive();
+  const items = navFor(loaderData.isMainAdmin);
   return (
     <div className="min-h-screen bg-mist-50 lg:flex">
       {/* Desktop sidebar */}
@@ -71,7 +118,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             <p className="mt-0.5 text-xs uppercase tracking-[0.14em] text-white/40">Admin</p>
           </div>
           <nav className="mt-2 flex flex-col gap-1 px-3">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -90,8 +137,8 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           </nav>
         </div>
         <div className="border-t border-white/10 px-6 py-5">
-          <p className="mb-3 truncate text-xs text-white/40" title={loaderData.email}>
-            {loaderData.email}
+          <p className="mb-3 truncate text-xs text-white/40" title={loaderData.who}>
+            {loaderData.who}
           </p>
           <LogoutButton />
         </div>
@@ -103,12 +150,12 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
           <div className="flex items-center justify-between px-6 py-4">
             <div>
               <p className="font-display text-lg">{siteConfig.name}</p>
-              <p className="max-w-[12rem] truncate text-xs text-white/50">{loaderData.email}</p>
+              <p className="max-w-[12rem] truncate text-xs text-white/50">{loaderData.who}</p>
             </div>
             <LogoutButton />
           </div>
           <nav className="flex gap-6 overflow-x-auto px-6">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

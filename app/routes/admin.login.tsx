@@ -1,6 +1,6 @@
 import { Form, data, redirect, useActionData, useNavigation, useSearchParams } from "react-router";
 import { cloudflareContext } from "~/lib/cloudflare-context";
-import { attemptLogin, normalizeEmail } from "~/lib/admins";
+import { attemptLogin, normalizeLoginId } from "~/lib/admins";
 import { getCurrentAdmin } from "~/lib/auth";
 import { TOO_MANY_REQUESTS, isRateLimited } from "~/lib/guards";
 import { createSessionCookieValue, setSessionCookieHeader } from "~/lib/session";
@@ -20,15 +20,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     return data({ error: TOO_MANY_REQUESTS }, { status: 429 });
   }
   const form = await request.formData().catch(() => null);
-  const email = normalizeEmail(form?.get("email"));
+  // The page sends "username"; the home page's quiet staff sign-in still sends "email". Either can
+  // hold a username or an email.
+  const loginId = normalizeLoginId(form?.get("username") ?? form?.get("email"));
   const password = String(form?.get("password") ?? "");
   const next = String(form?.get("next") ?? "/admin");
 
-  if (!email || !password || password.length > 200) {
-    return data({ error: "Enter your email and password." }, { status: 400 });
+  if (!loginId || !password || password.length > 200) {
+    return data({ error: "Enter your username and password." }, { status: 400 });
   }
 
-  const result = await attemptLogin(env.DB, email, password);
+  const result = await attemptLogin(env.DB, loginId, password);
   if (!result.ok) return data({ error: result.error }, { status: 401 });
 
   const cookieValue = await createSessionCookieValue(env.SESSION_SECRET, {
@@ -64,13 +66,15 @@ export default function AdminLogin() {
         <Form method="post" className="mt-6 space-y-4">
           <input type="hidden" name="next" value={next} />
           <label className="block">
-            <span className={labelClass}>Email</span>
+            <span className={labelClass}>Username or email</span>
             <input
               required
-              type="email"
-              name="email"
+              type="text"
+              name="username"
               autoComplete="username"
               autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus
               className={inputClass}
             />

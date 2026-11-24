@@ -2,21 +2,21 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useFetcher, useNavigate } from "react-router";
 import { purposeLabels } from "~/data/types";
 import type { Purpose } from "~/data/types";
-import { popularLocationNames } from "~/data/locations";
 import { cn } from "~/lib/utils";
 import type { HelloResult } from "~/routes/api.hello";
 
-// A search that is an email address is first checked against the staff accounts (routes/api.hello.tsx).
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A search that looks like a username or an email address is first checked against the staff
+// accounts (routes/api.hello.tsx). Anything with a space, like "Nok Dara", is always a normal search.
+const STAFF_ID = /^(?:@?[A-Za-z0-9][A-Za-z0-9._@-]{2,31}|[^\s@]+@[^\s@]+\.[^\s@]+)$/;
 
 interface Staff {
-  email: string;
+  id: string;
   name: string | null;
 }
 
-async function lookUpStaff(email: string): Promise<HelloResult | null> {
+async function lookUpStaff(id: string): Promise<HelloResult | null> {
   try {
-    const res = await fetch("/api/hello", { method: "POST", body: new URLSearchParams({ email }) });
+    const res = await fetch("/api/hello", { method: "POST", body: new URLSearchParams({ id }) });
     return res.ok ? ((await res.json()) as HelloResult) : null;
   } catch {
     return null;
@@ -41,13 +41,13 @@ const priceBands = [
   { value: "4000000-", label: "₹40L +" },
 ];
 
-/** Frosted dark glass over the hero photo, shared by the search panel and the staff sign-in bar. */
+/** A solid dark panel over the hero photo, shared by the search panel and the staff sign-in bar. Square, not rounded — a deliberate edge, not a default. */
 const glass =
-  "rounded-2xl border border-white/20 bg-navy-950/35 shadow-[0_12px_40px_-18px_rgba(3,6,12,0.8)] backdrop-blur-md";
+  "rounded-none border border-white/15 bg-navy-950/60 shadow-[0_10px_28px_-16px_rgba(3,6,12,0.65)] backdrop-blur-sm";
 
 // The native dropdown list is drawn by the browser on a white sheet, so its options get dark text.
 const selectClass =
-  "h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-4 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 max-[369px]:pl-1 sm:h-11 sm:w-auto sm:pl-10 sm:pr-9 [&_option]:bg-white [&_option]:text-navy-950";
+  "h-12 w-full min-w-0 cursor-pointer appearance-none truncate rounded-none bg-transparent pr-4 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 max-[369px]:pl-1 sm:h-11 sm:w-auto sm:pl-10 sm:pr-9 [&_option]:bg-white [&_option]:text-navy-950";
 
 /** The hero search: a frosted panel, then the popular areas. Lives only on the home page photo. */
 export function PropertySearch() {
@@ -62,14 +62,14 @@ export function PropertySearch() {
     e.preventDefault();
     const q = query.trim();
 
-    if (EMAIL.test(q)) {
+    if (STAFF_ID.test(q)) {
       if (checking) return;
       setChecking(true);
       const found = await lookUpStaff(q);
       setChecking(false);
       if (found?.staff) {
         if (found.signedIn) navigate("/admin");
-        else setStaff({ email: q, name: found.name });
+        else setStaff({ id: q, name: found.name });
         return;
       }
     }
@@ -79,10 +79,6 @@ export function PropertySearch() {
     if (purpose) params.set("purpose", purpose);
     if (price) params.set("price", price);
     navigate(`/find-your-plot${params.toString() ? `?${params}` : ""}`);
-  }
-
-  function goToLocation(name: string) {
-    navigate(`/find-your-plot?q=${encodeURIComponent(name)}`);
   }
 
   function closeStaffLogin() {
@@ -106,7 +102,7 @@ export function PropertySearch() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search Nok Dara, Lolay Khasmahal..."
+                placeholder="Search properties"
                 aria-label="Search by area or keyword"
                 className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/70 focus:outline-none"
               />
@@ -157,7 +153,7 @@ export function PropertySearch() {
                 type="submit"
                 disabled={checking}
                 aria-label="Search"
-                className="ml-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-ice-500 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-colors hover:bg-ice-600 disabled:opacity-70 sm:ml-1 sm:h-11 sm:w-auto sm:px-5"
+                className="ml-1.5 inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-none bg-brass-400 text-navy-950 transition-colors hover:bg-brass-300 disabled:opacity-70 sm:ml-1 sm:h-11 sm:w-auto sm:px-5"
               >
                 <span className="hidden text-sm font-medium sm:inline">Search</span>
                 <ArrowIcon className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -165,33 +161,6 @@ export function PropertySearch() {
             </div>
           </form>
         )}
-      </div>
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <p className="flex shrink-0 items-center gap-2 text-sm text-white/80">
-          <PinIcon className="h-4 w-4 text-white/80" />
-          Popular Locations
-        </p>
-        {/* Phones: one row that scrolls sideways, running to the screen edges. The first, most-asked-for
-            area is picked out in the accent colour. */}
-        <div className="-mx-6 flex gap-3 overflow-x-auto px-6 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {popularLocationNames.map((name, i) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => goToLocation(name)}
-              className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm transition-colors sm:h-9 sm:px-3.5",
-                i === 0
-                  ? "border-ice-400/70 bg-ice-600/85 text-white hover:bg-ice-600"
-                  : "border-white/25 bg-navy-950/20 text-white/90 backdrop-blur-sm hover:border-white/50 hover:text-white"
-              )}
-            >
-              <PinIcon filled className={cn("h-4 w-4", i === 0 ? "text-white" : "text-white/70")} />
-              {name}
-            </button>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -227,7 +196,7 @@ function StaffLogin({ staff, onClose }: { staff: Staff; onClose: () => void }) {
         className={cn(glass, "flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-2")}
       >
         {/* Lets password managers know which account this password belongs to. */}
-        <input type="email" name="email" value={staff.email} autoComplete="username" readOnly hidden />
+        <input type="text" name="username" value={staff.id} autoComplete="username" readOnly hidden />
         <input type="hidden" name="next" value="/admin" />
 
         <p className="px-2.5 pt-1.5 font-display text-base text-white sm:whitespace-nowrap sm:pt-0">
@@ -256,7 +225,7 @@ function StaffLogin({ staff, onClose }: { staff: Staff; onClose: () => void }) {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-ice-500 px-6 text-sm font-medium text-white transition-colors hover:bg-ice-600 disabled:opacity-60 sm:flex-none"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-none bg-brass-400 px-6 text-sm font-medium text-navy-950 transition-colors hover:bg-brass-300 disabled:opacity-60 sm:flex-none"
           >
             {busy ? "Signing in..." : "Log in"}
             <span aria-hidden>→</span>
@@ -265,7 +234,7 @@ function StaffLogin({ staff, onClose }: { staff: Staff; onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label="Back to search"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           >
             <span aria-hidden className="text-xl leading-none">×</span>
           </button>
@@ -273,7 +242,7 @@ function StaffLogin({ staff, onClose }: { staff: Staff; onClose: () => void }) {
       </login.Form>
 
       {login.data?.error && !busy && (
-        <p role="alert" className="mt-2 rounded-lg bg-white/95 px-3 py-2 text-xs leading-relaxed text-red-600">
+        <p role="alert" className="mt-2 rounded-none bg-white/95 px-3 py-2 text-xs leading-relaxed text-red-600">
           {login.data.error}
         </p>
       )}
@@ -332,22 +301,6 @@ function ArrowIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={className} aria-hidden>
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 12h16m-6-6 6 6-6 6" />
-    </svg>
-  );
-}
-
-function PinIcon({ className, filled }: { className?: string; filled?: boolean }) {
-  return filled ? (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-      <path
-        fillRule="evenodd"
-        d="M12 2.25a7.25 7.25 0 0 0-7.25 7.25c0 5.6 6.4 11.5 6.67 11.75a.86.86 0 0 0 1.16 0c.27-.25 6.67-6.15 6.67-11.75A7.25 7.25 0 0 0 12 2.25Zm0 4.5a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5Z"
-      />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} className={className} aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" />
-      <circle cx="12" cy="9" r="2.5" />
     </svg>
   );
 }

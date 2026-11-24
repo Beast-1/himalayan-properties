@@ -15,7 +15,7 @@ import {
   groupByArea,
 } from "~/data/properties";
 import { locations } from "~/data/locations";
-import { slugify } from "~/lib/utils";
+import { formatPriceLabel, slugify } from "~/lib/utils";
 import { getProperties } from "~/lib/db";
 import { cloudflareContext } from "~/lib/cloudflare-context";
 import { pageMeta, businessJsonLd, websiteJsonLd } from "~/lib/seo";
@@ -50,9 +50,9 @@ export async function loader({ context }: Route.LoaderArgs) {
 
 export function meta({ matches }: Route.MetaArgs) {
   return pageMeta(matches, {
-    title: `Land and Property for Sale in Kalimpong — ${siteConfig.name}`,
+    title: `Land and Property for Sale in North Bengal — ${siteConfig.name}`,
     description:
-      "Verified land and cottages in Kalimpong. We check the title, show you the plot in person, and can design and build your second home.",
+      "Verified land and cottages in North Bengal. We check the title, show you the plot in person, and can design and build your second home.",
     path: "",
     jsonLd: [websiteJsonLd(matches), businessJsonLd(matches)],
   });
@@ -62,7 +62,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       {/* What's for sale first, then why buy from us, then the longer story. */}
-      <Hero />
+      <Hero
+        areaNames={loaderData.areas.map((a) => a.name)}
+        fromPrice={loaderData.landFrom ? formatPriceLabel(loaderData.landFrom.price) : null}
+      />
       <FeaturedProperties
         land={loaderData.land}
         homes={loaderData.homes}

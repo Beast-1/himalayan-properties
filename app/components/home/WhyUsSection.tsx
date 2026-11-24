@@ -5,33 +5,28 @@ import { siteConfig } from "~/config";
 
 const whyUsPoints = [
   {
-    title: "Local Expertise",
-    description:
-      "Every listing is grounded in on-the-ground understanding of Kalimpong's terrain, access and title history.",
+    title: "Local Knowledge",
+    description: "We work these hills every day, so we know the terrain, the access and the title history of each plot.",
     icon: CompassIcon,
   },
   {
-    title: "Property Verification",
-    description:
-      "Title, boundary and access checked before a plot is ever listed — not after you've made an offer.",
+    title: "Checked First",
+    description: "Title, boundary and access are checked before a plot goes on the site, not after you make an offer.",
     icon: ShieldCheckIcon,
   },
   {
-    title: "Transparent Process",
-    description:
-      "Clear pricing, clear paperwork, and no surprises added at the last stage of a purchase.",
+    title: "Clear Paperwork",
+    description: "Prices and paperwork are clear from the start, with nothing added at the last stage.",
     icon: DocumentIcon,
   },
   {
     title: "Site Visits",
-    description:
-      "We walk the ground with you before any decision — no plot sold off a photo alone.",
+    description: "We walk the plot with you before any decision. Nothing is sold from a photo.",
     icon: MapPinIcon,
   },
   {
-    title: "After-Sale Support",
-    description:
-      "From registration to construction and beyond, our team stays involved after the sale closes.",
+    title: "After the Sale",
+    description: "We stay involved once the sale closes, from registration through construction.",
     icon: SupportIcon,
   },
 ];
@@ -41,25 +36,16 @@ export function WhyUsSection() {
     <section className="bg-navy-950 py-16 sm:py-28">
       <Container>
         <Reveal>
-          <SectionHeading
-            eyebrow={`Why ${siteConfig.name}`}
-            title="A Different Way to Find a Second Home"
-            tone="light"
-            align="center"
-          />
+          <SectionHeading title={`Why ${siteConfig.name}`} tone="light" align="center" />
         </Reveal>
 
-        {/* Phones: left-aligned like the heading above, icon beside the text in a fine ring. */}
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-14 sm:grid-cols-2 sm:gap-10 lg:grid-cols-5">
+        {/* Phones: plain text rows split by hairlines, no icons. `sm` up keeps the icon columns. */}
+        <div className="mt-8 grid grid-cols-1 divide-y divide-white/15 border-y border-white/15 sm:mt-14 sm:grid-cols-2 sm:gap-10 sm:divide-y-0 sm:border-y-0 lg:grid-cols-5">
           {whyUsPoints.map(({ title, description, icon: Icon }, i) => (
-            <Reveal key={title} delay={i * 80} className="flex gap-4 sm:block">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-white/15 sm:block sm:h-auto sm:w-auto sm:rounded-none sm:ring-0">
-                <Icon className="h-5 w-5 text-ice-300 sm:h-8 sm:w-8" />
-              </span>
-              <div>
-                <h3 className="font-display text-lg leading-snug text-white sm:mt-5 sm:text-xl sm:leading-normal">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/60 sm:mt-2.5 sm:text-white/55">{description}</p>
-              </div>
+            <Reveal key={title} delay={i * 80} className="py-5 sm:py-0">
+              <Icon className="hidden h-8 w-8 text-brass-400 sm:block" />
+              <h3 className="font-display text-lg leading-snug text-white sm:mt-5 sm:text-xl sm:leading-normal">{title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/75 sm:mt-2.5 sm:text-white/55">{description}</p>
             </Reveal>
           ))}
         </div>

@@ -3,9 +3,12 @@ import { deleteUnusedMedia } from "~/lib/media";
 import { siteConfig, type GoogleRating } from "~/config";
 import type { Property } from "~/data/types";
 
-/** Every listing, newest first. D1 is the only place listings live. */
+/**
+ * The listings the public website shows, newest first. D1 is the only place listings live. A
+ * listing an assistant added is left out until an admin approves it.
+ */
 export async function getProperties(env: Env): Promise<Property[]> {
-  return getPropertiesFromD1(env.DB);
+  return getPropertiesFromD1(env.DB, { onlyApproved: true });
 }
 
 interface PropertyRow {
@@ -68,9 +71,10 @@ function rowToProperty(row: PropertyRow): Property {
   };
 }
 
-export async function getPropertiesFromD1(db: D1Database): Promise<Property[]> {
+/** Every listing, including ones still waiting for approval, unless `onlyApproved` is set. */
+export async function getPropertiesFromD1(db: D1Database, opts: { onlyApproved?: boolean } = {}): Promise<Property[]> {
   const { results } = await db
-    .prepare("SELECT * FROM properties ORDER BY created_at DESC")
+    .prepare(`SELECT * FROM properties ${opts.onlyApproved ? "WHERE approval = 'approved'" : ""} ORDER BY created_at DESC`)
     .all<PropertyRow>();
   return results.map(rowToProperty);
 }
@@ -110,16 +114,20 @@ function bindingsFor(input: PropertyInput) {
   ] as const;
 }
 
-export async function createPropertyInD1(db: D1Database, input: PropertyInput): Promise<void> {
+/**
+ * Saves a new listing. With `pendingBy` (an assistant's id) it is saved hidden, waiting for an
+ * admin to approve it; without, it goes straight onto the website.
+ */
+export async function createPropertyInD1(db: D1Database, input: PropertyInput, opts: { pendingBy?: string } = {}): Promise<void> {
   await db
     .prepare(
       `INSERT INTO properties
         (id, title, slug, tier, collection, status, price, coming_soon, location, district,
          description, images, area, area_unit, purpose, utilities, bedrooms, bathrooms, facing,
-         features, lat, lng, featured, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+         features, lat, lng, featured, created_at, updated_at, approval, submitted_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?)`
     )
-    .bind(...bindingsFor(input), input.createdAt)
+    .bind(...bindingsFor(input), input.createdAt, opts.pendingBy ? "pending" : "approved", opts.pendingBy ?? null)
     .run();
 }
 
@@ -178,6 +186,90 @@ async function updatePropertyInD1(db: D1Database, id: string, input: PropertyInp
       id
     )
     .run();
+}
+
+// ---- Approvals ----
+
+export interface ListingReview {
+  approval: "approved" | "pending";
+  /** Who added a listing that is waiting for approval; null once it is approved, or if they've left the team. */
+  addedBy: string | null;
+  /** When a deletion was asked for, and by whom; null when none is pending. */
+  deleteRequestedAt: string | null;
+  deleteRequestedBy: string | null;
+}
+
+interface ReviewRow {
+  id: string;
+  approval: "approved" | "pending";
+  added_by: string | null;
+  delete_requested_at: string | null;
+  delete_requested_by: string | null;
+}
+
+const REVIEW_SELECT = `SELECT p.id, p.approval, p.delete_requested_at,
+         CASE WHEN p.approval = 'pending' THEN COALESCE(s.name, s.username, s.email) END AS added_by,
+         COALESCE(d.name, d.username, d.email) AS delete_requested_by
+    FROM properties p
+    LEFT JOIN admins s ON s.id = p.submitted_by
+    LEFT JOIN admins d ON d.id = p.delete_requested_by`;
+
+function rowToReview(r: ReviewRow): ListingReview {
+  return {
+    approval: r.approval,
+    addedBy: r.added_by,
+    deleteRequestedAt: r.delete_requested_at,
+    deleteRequestedBy: r.delete_requested_by,
+  };
+}
+
+/** Approval state of every listing, by id, for the admin's Properties list. */
+export async function getListingReviews(db: D1Database): Promise<Record<string, ListingReview>> {
+  const { results } = await db.prepare(REVIEW_SELECT).all<ReviewRow>();
+  return Object.fromEntries(results.map((r) => [r.id, rowToReview(r)]));
+}
+
+export async function getListingReview(db: D1Database, id: string): Promise<ListingReview | null> {
+  const row = await db.prepare(`${REVIEW_SELECT} WHERE p.id = ?`).bind(id).first<ReviewRow>();
+  return row ? rowToReview(row) : null;
+}
+
+/** How much is waiting for an admin: listings to approve, and deletions to approve or decline. */
+export async function countPendingReviews(db: D1Database): Promise<{ listings: number; deletions: number }> {
+  const row = await db
+    .prepare(
+      `SELECT COALESCE(SUM(approval = 'pending'), 0) AS listings,
+              COALESCE(SUM(delete_requested_at IS NOT NULL), 0) AS deletions
+         FROM properties`
+    )
+    .first<{ listings: number; deletions: number }>();
+  return { listings: row?.listings ?? 0, deletions: row?.deletions ?? 0 };
+}
+
+/** Puts a waiting listing on the website. False when it was already approved or doesn't exist. */
+export async function approveProperty(db: D1Database, id: string): Promise<boolean> {
+  const res = await db
+    .prepare("UPDATE properties SET approval = 'approved' WHERE id = ? AND approval = 'pending'")
+    .bind(id)
+    .run();
+  return (res.meta.changes ?? 0) > 0;
+}
+
+/** Records that an assistant wants a listing deleted. Nothing is deleted until an admin agrees. */
+export async function requestPropertyDeletion(db: D1Database, id: string, adminId: string): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `UPDATE properties SET delete_requested_at = datetime('now'), delete_requested_by = ?
+        WHERE id = ? AND delete_requested_at IS NULL`
+    )
+    .bind(adminId, id)
+    .run();
+  return (res.meta.changes ?? 0) > 0;
+}
+
+/** Withdraws a deletion request (the requester) or declines it (an admin): the listing stays. */
+export async function clearDeletionRequest(db: D1Database, id: string): Promise<void> {
+  await db.prepare("UPDATE properties SET delete_requested_at = NULL, delete_requested_by = NULL WHERE id = ?").bind(id).run();
 }
 
 // ---- List Property submissions ----

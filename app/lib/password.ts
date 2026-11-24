@@ -63,14 +63,17 @@ export async function spendVerifyTime(password: string): Promise<void> {
   await derive(password, new Uint8Array(SALT_BYTES), PBKDF2_ITERATIONS);
 }
 
-/** Returns a message when the password is too weak, otherwise null. */
-export function checkPasswordStrength(password: string, email?: string): string | null {
+/**
+ * Returns a message when the password is too weak, otherwise null. `identity` is the person's
+ * username or email; the part before any @ can't appear inside the password.
+ */
+export function checkPasswordStrength(password: string, identity?: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
   if (password.length > 200) return "That password is too long.";
   if (new Set(password).size < 5) return "That password is too repetitive.";
-  const local = email?.split("@")[0]?.toLowerCase();
+  const local = identity?.split("@")[0]?.toLowerCase();
   if (local && local.length >= 4 && password.toLowerCase().includes(local)) {
-    return "The password can't contain the email name.";
+    return "The password can't contain your username or email name.";
   }
   return null;
 }

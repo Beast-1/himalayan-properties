@@ -7,7 +7,8 @@ import { cn } from "~/lib/utils";
 export function StatsBar() {
   const stats = getDisplayStats(useGoogleRating());
   return (
-    <section className="border-y border-mist-200 bg-mist-50 py-12 sm:py-14">
+    // Phones: a black band with gold figures between the paper sections.
+    <section className="bg-navy-950 py-12 sm:border-y sm:border-mist-200 sm:bg-mist-50 sm:py-14">
       <Container>
         <Reveal>
           {/* Phones: a 2 x 2 (or 3-across) block split by hairlines rather than one figure per row. */}
@@ -15,8 +16,8 @@ export function StatsBar() {
             className={cn(
               "grid gap-y-8 sm:gap-8",
               stats.length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-3",
-              stats.length > 3 && "max-sm:[&>*:nth-child(even)]:border-l max-sm:[&>*:nth-child(even)]:border-mist-200",
-              stats.length <= 3 && "max-sm:[&>*+*]:border-l max-sm:[&>*+*]:border-mist-200"
+              stats.length > 3 && "max-sm:[&>*:nth-child(even)]:border-l max-sm:[&>*:nth-child(even)]:border-white/15",
+              stats.length <= 3 && "max-sm:[&>*+*]:border-l max-sm:[&>*+*]:border-white/15"
             )}
           >
             {stats.map((stat) => {
@@ -24,13 +25,13 @@ export function StatsBar() {
                 <>
                   <p
                     className={cn(
-                      "font-display text-navy-950 sm:text-5xl",
+                      "font-display text-brass-400 sm:text-5xl sm:text-navy-950",
                       stats.length > 3 ? "text-[2.125rem]" : "text-[1.75rem]"
                     )}
                   >
                     {stat.value}
                   </p>
-                  <p className="mx-auto mt-1.5 max-w-[14ch] text-xs leading-snug text-ink-500 sm:mx-0 sm:max-w-none sm:text-sm">
+                  <p className="mx-auto mt-1.5 max-w-[14ch] text-xs leading-snug text-white/75 sm:mx-0 sm:max-w-none sm:text-sm sm:text-ink-500">
                     {stat.label}
                   </p>
                 </>

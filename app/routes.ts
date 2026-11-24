@@ -26,10 +26,12 @@ export default [
   route("robots.txt", "routes/robots[.]txt.tsx"),
   route("api/public-media", "routes/api.public-media.tsx"),
   route("api/hello", "routes/api.hello.tsx"),
+  route("api/telegram", "routes/api.telegram.tsx"),
   route("media/:name", "routes/media.$name.tsx"),
 
   route("admin/login", "routes/admin.login.tsx"),
   route("admin/logout", "routes/admin.logout.tsx"),
+  route("admin/set-password/:token", "routes/admin.set-password.tsx"),
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.tsx"),
     route("properties", "routes/admin.properties.tsx"),
@@ -40,5 +42,6 @@ export default [
     route("team", "routes/admin.team.tsx"),
     route("settings", "routes/admin.settings.tsx"),
     route("api/media", "routes/admin.api.media.tsx"),
+    route("api/ping", "routes/admin.api.ping.tsx"),
   ]),
 ] satisfies RouteConfig;

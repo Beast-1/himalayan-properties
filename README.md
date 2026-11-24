@@ -116,19 +116,50 @@ No `.env` file is needed. The only secret is `SESSION_SECRET` (it signs the logi
 
 ## Admin accounts
 
-Staff sign in at `/admin` with an email and password. Accounts live in the D1 `admins` table: the email and a salted PBKDF2 hash, never the password itself. Five wrong passwords lock an account for 15 minutes, and changing or resetting a password signs that person out everywhere.
+Staff sign in at `/admin` with a username (or an email) and password. Accounts live in the D1 `admins` table: the username and/or email, an optional phone number and Telegram chat, and a salted PBKDF2 hash, never the password itself. Five wrong passwords lock an account for 15 minutes, and changing or resetting a password signs that person out everywhere.
 
 - **First admin / forgotten password:** `node scripts/create-admin.mjs you@example.com --remote` (after `npx wrangler login`). It prompts for the password with hidden input; running it for an existing email resets that password. It reads the database name from `wrangler.jsonc`.
-- **More admins or helpers:** sign in and use **Team** in the admin menu to add or remove people, set the name each person is greeted by, and change your own password.
-- **Quiet way in from the home page:** type a staff email into the hero search bar and press Search. The bar turns into "Hello, <name>" with a password field, which posts to the normal `/admin/login` (same lockout and rate limit) and lands in `/admin`. Any other search runs as usual. The email check is `routes/api.hello.tsx`, limited to 10 a minute per visitor. Trade-off: someone who types a staff member's exact email sees their greeting name.
+- **More admins or helpers:** sign in and use **Team** in the admin menu to invite people (see "Staff sign-up through Telegram" below), remove them, set the name each person is greeted by, and change your own password.
+- **Quiet way in from the home page:** type a staff username (or email) into the hero search bar and press Search. The bar turns into "Hello, <name>" with a password field, which posts to the normal `/admin/login` (same lockout and rate limit) and lands in `/admin`. Any other search runs as usual. The lookup is `routes/api.hello.tsx`, limited to 10 a minute per visitor, and only recognises accounts that have a password (an unclaimed invite doesn't count). Trade-offs: someone who types a staff member's exact username or email sees their greeting name; and a username that is also a word visitors search for (an area name, "plot", the business name) would turn their search into a login box, so the Team page refuses those, and anything that looks like an email.
 - **If login fails with a CPU-time error (Cloudflare error 1102)** on a small Workers plan, re-create the account with a lighter hash: `node scripts/create-admin.mjs you@example.com --remote --iterations 20000`.
+
+## Two staff levels and approvals
+
+Every account is either an **Admin** or an **Assistant admin** (chosen when inviting, and changeable by an admin on the Team page; takes effect straight away). Accounts that existed before this was added are Admins.
+
+- **Admin:** everything, including approving and deleting listings and the whole Team page.
+- **Assistant admin:** the day-to-day work (listings, owner submissions, enquiries, settings), with two limits. A listing they add is saved **hidden** (`properties.approval = 'pending'`): it is left out of every public page, search and the sitemap until an admin opens it and presses **Approve and publish**. They can't delete a listing, only **Request deletion**; the listing stays live until an admin presses **Approve and delete** or **Keep the listing**, and the assistant can withdraw the request. Edits they make to a listing that is already live go live at once.
+- **Team page:** admins only, because anyone who could invite or promote people could skip the approval. An assistant sees only **My account** (change your own password). Every check is repeated on the server for each action, so posting a form by hand gets a 403.
+- **Alerts:** when an assistant adds a listing or asks for a deletion, the admins (the chats in `TELEGRAM_CHAT_ID` and linked Admin accounts, not other assistants) get a Telegram message with a link. The Properties list and dashboard also show what is waiting.
+- At least one Admin who can sign in must always exist: the last one can't be removed or demoted.
+
+## Staff sign-up through Telegram
+
+New staff never get a password from anyone. On **Team → Invite** an admin enters the person's name, the username they will sign in with (3 to 32 letters, numbers, dots, dashes, underscores or `@`; capitals don't matter), and their level (a mobile number is optional); the person then types that username to the Telegram bot, proves their phone number, and the bot sends them a one-time link to choose their own password.
+
+1. The invited person opens the bot (the Team page shows the link), taps **Start** and types the username they were given.
+2. If an invite with that username is still open (7 days), the bot asks them to tap **Share my phone number**. Telegram itself supplies the number, and the shared contact must be the sender's own, so it can't be typed in or forwarded. If the invite already had a number, it must match; if not, the number is recorded on the account. The chat is then linked to the account and the bot sends `/admin/set-password/<token>`. The bot remembers "this chat typed this username" for 15 minutes in the `bot_claims` table (migration 0009).
+3. The link works once and expires in 30 minutes (only a SHA-256 of the token is stored). Opening it doesn't use it up, so chat-app link previews are harmless; submitting a valid password does. They are signed in straight after.
+4. Every username that can't be set up (unknown, already set up, expired, or taken by another chat) gets the same reply, so the bot never says which usernames have accounts. Whoever claims an invite first wins, so **the admins get a Telegram message the moment someone connects, with the number and Telegram handle**: if it isn't the person you expected, remove them on the Team page. Only private chats are answered (a number typed as plain text is never accepted, only the share button), each chat is limited to 12 messages a minute, and the webhook refuses every request that doesn't carry Telegram's secret header (404).
+5. Staff who linked their Telegram also get the enquiry and listing alerts, in addition to the chats in `TELEGRAM_CHAT_ID`.
+
+On **Team**, an invite nobody has claimed shows "Invited" (or "Invite expired", with **Renew invite**), and anyone with a linked Telegram has **Send new password link**, which is also how a forgotten password is reset for them.
+
+**Connect the bot to the site (once):**
+1. Apply migrations `0007_admin_invites.sql`, `0008_roles_and_approvals.sql` and `0009_bot_claims.sql` to the live database (back up first, as 0007 rebuilds the `admins` table; existing accounts are copied across unchanged and stay full admins, and every existing listing stays live), then deploy the site.
+2. `npx wrangler login` as the client's account, then `node scripts/telegram-webhook.mjs`. It takes the bot token at a hidden prompt, saves a random `TELEGRAM_WEBHOOK_SECRET` on the Worker and registers `https://<site>/api/telegram` with Telegram. `--status` shows what is registered; `--remove` turns it off.
+3. Invite people on the Team page.
+
+While the webhook is on, Telegram refuses `getUpdates`, so `scripts/setup-telegram.mjs` can no longer discover chats (it says so); staff link themselves through the bot instead. The bot token still has to be saved first with `setup-telegram.mjs`, or by hand with `wrangler secret put TELEGRAM_BOT_TOKEN`, as before.
+
+Local testing without Telegram: put `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_API_BASE=http://127.0.0.1:<port>` in `.dev.vars`, run a tiny server on that port that answers `{"ok":true}`, and POST a fake update to `/api/telegram` with the header `X-Telegram-Bot-Api-Secret-Token`.
 
 ## Enquiry alerts and spam protection
 
 Contact and List Property submissions are saved in D1 (read them in `/admin/enquiries` and `/admin/submissions`) and, once set up, also sent to Telegram the moment they arrive. The alert goes out after the visitor's response, so a slow or failed Telegram never loses an enquiry or slows the form.
 
 - **Set up the alerts (once):** in Telegram, message @BotFather, send `/newbot` and copy the token. Open the new bot and send it any message. Then, after `npx wrangler login`, run `node scripts/setup-telegram.mjs`. It takes the token at a hidden prompt, finds the chat, saves `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as Worker secrets, and sends a test message. `--dry-run` checks the bot without saving anything.
-- **More than one person:** everyone opens the bot, taps Start and sends it any message (Telegram keeps those about 24 hours, so do it just before running). Then run the script and pick them, or add `--all`. It replaces the old list, so include everyone who should still get alerts.
+- **More than one person:** invite them on the Team page and they link themselves through the bot (see "Staff sign-up through Telegram"); every linked staff member gets the alerts automatically. Before the webhook is on you can instead have everyone open the bot, tap Start and send any message (Telegram keeps those about 24 hours), then run the script and pick them, or add `--all`; it replaces the `TELEGRAM_CHAT_ID` list, so include everyone who should still get alerts.
 - **Spam protection:** both forms have a hidden field that only scripts fill in, and exact per-visitor limits kept in the D1 `rate_hits` table (`app/lib/guards.ts`): 5 submissions a minute per form, 20 public photo uploads a minute, 10 login attempts a minute, and one message per phone number per hour on each form. Cloudflare's own rate-limit binding is approximate and let bursts through on the live site, so it is not used. The Contact form takes Indian mobile numbers only (`app/lib/phone.ts`).
 
 ## Search visibility (SEO)

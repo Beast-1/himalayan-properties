@@ -6,7 +6,7 @@
  * binding: that one is approximate by design and let bursts of 40 through on the live site.
  */
 
-type Endpoint = "contact" | "list-property" | "upload" | "login" | "hello";
+type Endpoint = "contact" | "list-property" | "upload" | "login" | "hello" | "set-password";
 
 const LIMITS: Record<Endpoint, { max: number; windowSeconds: number }> = {
   contact: { max: 5, windowSeconds: 60 },
@@ -15,6 +15,8 @@ const LIMITS: Record<Endpoint, { max: number; windowSeconds: number }> = {
   login: { max: 10, windowSeconds: 60 },
   // Email searches on the home page (routes/api.hello.tsx), so staff emails can't be tested in bulk.
   hello: { max: 10, windowSeconds: 60 },
+  // The one-time "set your password" page: every attempt that gets past the token costs a password hash.
+  "set-password": { max: 10, windowSeconds: 60 },
 };
 
 export const TOO_MANY_REQUESTS = "Too many attempts. Please wait a minute and try again.";
@@ -31,6 +33,14 @@ function visitorKey(request: Request): string {
  */
 export async function isRateLimited(env: Env, request: Request, endpoint: Endpoint): Promise<boolean> {
   const { max, windowSeconds } = LIMITS[endpoint];
+  return isKeyLimited(env, `${endpoint}:${visitorKey(request)}`, max, windowSeconds);
+}
+
+/**
+ * The same exact counter for anything that isn't a visitor's IP, such as one Telegram chat or one
+ * admin. `key` names what is being limited; the window is added to it. Fails open like the above.
+ */
+export async function isKeyLimited(env: Env, key: string, max: number, windowSeconds: number): Promise<boolean> {
   const window = Math.floor(Date.now() / 1000 / windowSeconds);
   try {
     const row = await env.DB.prepare(
@@ -38,7 +48,7 @@ export async function isRateLimited(env: Env, request: Request, endpoint: Endpoi
        ON CONFLICT(key) DO UPDATE SET hits = hits + 1
        RETURNING hits`
     )
-      .bind(`${endpoint}:${visitorKey(request)}:${window}`, (window + 1) * windowSeconds)
+      .bind(`${key}:${window}`, (window + 1) * windowSeconds)
       .first<{ hits: number }>();
 
     // Housekeeping: now and then, drop counters from windows that are over.
@@ -47,7 +57,7 @@ export async function isRateLimited(env: Env, request: Request, endpoint: Endpoi
     }
     return (row?.hits ?? 0) > max;
   } catch (e) {
-    console.error("Rate limit check failed", endpoint, e instanceof Error ? e.message : "unknown error");
+    console.error("Rate limit check failed", key.split(":")[0], e instanceof Error ? e.message : "unknown error");
     return false;
   }
 }

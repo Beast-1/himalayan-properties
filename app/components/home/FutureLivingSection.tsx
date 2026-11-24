@@ -7,24 +7,23 @@ const icons = [SunIcon, DropletIcon, WindIcon, LeafIcon, BoltIcon, RecycleIcon];
 
 export function FutureLivingSection() {
   return (
-    <section className="bg-mist-50 py-16 sm:py-28">
+    <section className="bg-paper-100 py-16 sm:bg-mist-50 sm:py-28">
       <Container>
         <Reveal>
           <SectionHeading
-            eyebrow="The Future of Himalayan Living"
-            title="Homes That Ask Less of the Grid"
-            description="We&rsquo;re building toward homes that depend less on the grid and connect more closely with nature."
+            title="What Goes Into Our Cottages"
+            description="Each one is designed to need less from the grid."
           />
         </Reveal>
 
-        {/* Phones: two columns of short notes, so six items read as one block rather than a long list. */}
-        <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-9 sm:mt-14 sm:gap-10 lg:grid-cols-3">
+        {/* Phones: two columns of short notes under an orange rule, no icons. `sm` up keeps the icon grid. */}
+        <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 sm:mt-14 sm:gap-10 lg:grid-cols-3">
           {siteConfig.future.map((item, i) => {
             const Icon = icons[i % icons.length];
             return (
-              <Reveal key={item.title} delay={i * 70}>
-                <Icon className="h-7 w-7 text-ice-600 sm:h-8 sm:w-8" />
-                <h3 className="mt-4 font-display text-base leading-snug text-navy-950 sm:mt-5 sm:text-xl sm:leading-normal">
+              <Reveal key={item.title} delay={i * 70} className="border-t-2 border-brass-500 pt-4 sm:border-t-0 sm:pt-0">
+                <Icon className="hidden h-8 w-8 text-brass-600 sm:block" />
+                <h3 className="font-display text-base leading-snug text-navy-950 sm:mt-5 sm:text-xl sm:leading-normal">
                   {item.title}
                 </h3>
                 <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-500 sm:mt-2.5 sm:text-sm">{item.body}</p>

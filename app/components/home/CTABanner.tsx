@@ -20,10 +20,10 @@ export function CTABanner() {
           <h2 className="max-w-xl font-display text-[2rem] leading-[1.12] text-white text-balance sm:text-5xl sm:leading-[1.1]">
             {siteConfig.slogans.ctaTitle.line1}
             <br />
-            <span className="text-ice-300">{siteConfig.slogans.ctaTitle.accent}</span>
+            <span className="text-brass-400">{siteConfig.slogans.ctaTitle.accent}</span>
           </h2>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/70">
-            Walk the ground with us before you decide. A private site visit costs nothing to book.
+          <p className="mt-5 max-w-md text-base leading-relaxed text-white/80">
+            Pick a plot and we will take you there. A private site visit costs nothing to book.
           </p>
         </Reveal>
 
@@ -36,7 +36,7 @@ export function CTABanner() {
             href={buildGeneralEnquiryLink(`Hi ${siteConfig.name}, I'd like to book a private site visit.`)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-ice-500 px-7 text-sm font-medium text-white transition-colors hover:bg-ice-600 sm:min-h-0 sm:py-3.5"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-none bg-brass-400 px-7 text-sm font-medium text-navy-950 transition-colors hover:bg-brass-300 sm:min-h-0 sm:py-3.5"
           >
             Book a Private Site Visit
             <span aria-hidden>→</span>

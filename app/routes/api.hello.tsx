@@ -1,5 +1,5 @@
 import { cloudflareContext } from "~/lib/cloudflare-context";
-import { findAdminByEmail, normalizeEmail } from "~/lib/admins";
+import { findAdminByLoginId, normalizeLoginId } from "~/lib/admins";
 import { getCurrentAdmin } from "~/lib/auth";
 import { isRateLimited } from "~/lib/guards";
 import type { Route } from "./+types/api.hello";
@@ -13,10 +13,11 @@ function reply(result: HelloResult): Response {
 }
 
 /**
- * The home page search bar's quiet way into the admin: when someone searches for the email of an
- * admin or helper, the bar greets them by name and asks for the password instead of searching.
+ * The home page search bar's quiet way into the admin: when someone searches for the username (or
+ * email) of an admin or helper, the bar greets them by name and asks for the password instead of
+ * searching.
  * Every other search gets NOT_STAFF and runs as usual. The password is still checked by
- * /admin/login, and this lookup is rate-limited so a list of emails can't be tested quickly.
+ * /admin/login, and this lookup is rate-limited so a list of usernames can't be tested quickly.
  */
 export async function action({ request, context }: Route.ActionArgs) {
   if (request.method !== "POST") {
@@ -26,10 +27,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   const { env } = context.get(cloudflareContext);
   if (await isRateLimited(env, request, "hello")) return reply(NOT_STAFF);
 
-  const email = normalizeEmail((await request.formData().catch(() => null))?.get("email"));
-  if (!email) return reply(NOT_STAFF);
+  const loginId = normalizeLoginId((await request.formData().catch(() => null))?.get("id"));
+  if (!loginId) return reply(NOT_STAFF);
 
-  const admin = await findAdminByEmail(env.DB, email);
+  const admin = await findAdminByLoginId(env.DB, loginId);
   if (!admin) return reply(NOT_STAFF);
 
   const current = await getCurrentAdmin(request, env);

@@ -35,7 +35,7 @@ export function PropertyCard({ property, priority, className }: PropertyCardProp
   return (
     <article
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-navy-950/[0.04] transition-transform duration-500 hover:-translate-y-1",
+        "group relative flex flex-col overflow-hidden rounded-none bg-white shadow-card ring-1 ring-navy-950/[0.04] transition-transform duration-500 hover:-translate-y-1",
         className
       )}
     >
@@ -51,9 +51,9 @@ export function PropertyCard({ property, priority, className }: PropertyCardProp
 
         <span
           className={cn(
-            "absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium uppercase tracking-wide backdrop-blur-sm sm:text-[11px]",
+            "absolute left-4 top-4 rounded-none px-3 py-1 text-xs font-medium uppercase tracking-wide backdrop-blur-sm sm:text-[11px]",
             property.comingSoon && "bg-brass-400/90 text-navy-950",
-            !property.comingSoon && property.status === "for-sale" && "bg-ice-500/90 text-white",
+            !property.comingSoon && property.status === "for-sale" && "bg-navy-950/85 text-white",
             !property.comingSoon && property.status === "under-offer" && "bg-brass-400/90 text-navy-950",
             !property.comingSoon && property.status === "sold" && "bg-white/85 text-navy-950"
           )}
@@ -71,7 +71,7 @@ export function PropertyCard({ property, priority, className }: PropertyCardProp
         onClick={() => toggle(property.id)}
         aria-pressed={favorite}
         aria-label={favorite ? "Remove from favorites" : "Save to favorites"}
-        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-navy-900 shadow-soft transition-transform hover:scale-105 sm:right-4 sm:top-4 sm:h-9 sm:w-9"
+        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-none bg-white/90 text-navy-900 shadow-soft transition-transform hover:scale-105 sm:right-4 sm:top-4 sm:h-9 sm:w-9"
       >
         <HeartIcon filled={favorite} className="h-4 w-4" />
       </button>
@@ -96,7 +96,7 @@ export function PropertyCard({ property, priority, className }: PropertyCardProp
           <p className="text-lg font-semibold text-navy-950">{property.priceLabel}</p>
           <Link
             to={`/properties/${property.slug}`}
-            className="-mr-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-ice-600 transition-colors hover:text-ice-500 sm:min-h-0 sm:py-1"
+            className="-mr-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-navy-950 transition-colors hover:text-brass-600 sm:min-h-0 sm:py-1"
           >
             Details
             <span aria-hidden className="transition-transform group-hover:translate-x-0.5">

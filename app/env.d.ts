@@ -9,6 +9,11 @@ interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   /** One chat id, or several separated by commas. */
   TELEGRAM_CHAT_ID?: string;
+  /**
+   * Shared secret Telegram sends back on every webhook call (header X-Telegram-Bot-Api-Secret-Token),
+   * so only Telegram can reach the staff sign-up bot. Set by scripts/telegram-webhook.mjs.
+   */
+  TELEGRAM_WEBHOOK_SECRET?: string;
   /** Only for local testing against a fake Telegram server. Leave unset in production. */
   TELEGRAM_API_BASE?: string;
 }

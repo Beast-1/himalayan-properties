@@ -16,22 +16,20 @@ interface FeaturedPropertiesProps {
 
 export function FeaturedProperties({ land, homes, landFrom, homesFrom }: FeaturedPropertiesProps) {
   return (
-    // Phones: the white sheet slides up over the bottom of the hero photo instead of cutting straight to it.
-    <section className="relative z-10 -mt-7 rounded-t-[1.75rem] bg-white pb-16 pt-12 sm:mt-0 sm:rounded-none sm:py-28">
+    <section className="relative bg-white pb-16 pt-12 sm:py-28">
       <Container>
         <Reveal>
           <SectionHeading
-            eyebrow="Land to Build Your Own"
-            title="Featured Plots in Kalimpong"
+            title="Featured Plots in North Bengal"
             description={
               landFrom
-                ? `Starting at ${formatPriceLabel(landFrom.price)} for ${formatArea(landFrom.area, landFrom.areaUnit).toLowerCase()} — road-connected, with water and electricity in place.`
-                : "Road-connected, with water and electricity in place."
+                ? `From ${formatPriceLabel(landFrom.price)} for ${formatArea(landFrom.area, landFrom.areaUnit).toLowerCase()}. Road access, water and electricity are in place.`
+                : "Road access, water and electricity are in place."
             }
             action={
               <Link
                 to="/find-your-plot"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ice-600 transition-colors hover:text-ice-500 md:min-h-0"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-navy-950 transition-colors hover:text-brass-600 md:min-h-0"
               >
                 Find Your Plot
                 <span aria-hidden>→</span>
@@ -48,15 +46,12 @@ export function FeaturedProperties({ land, homes, landFrom, homesFrom }: Feature
       <Container className="mt-14 sm:mt-24">
         <Reveal>
           <SectionHeading
-            eyebrow="Featured Second Homes"
-            title={
-              homesFrom ? `A Cottage Collection, Starting at ${formatPriceLabel(homesFrom.price)}` : "A Cottage Collection"
-            }
-            description="Currently in design and construction — reserve early to shape the final layout."
+            title={homesFrom ? `Cottages from ${formatPriceLabel(homesFrom.price)}` : "Cottages"}
+            description="Still in design and construction. Book early and you can still change the layout."
             action={
               <Link
                 to="/second-homes"
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ice-600 transition-colors hover:text-ice-500 md:min-h-0"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-navy-950 transition-colors hover:text-brass-600 md:min-h-0"
               >
                 See Second Homes
                 <span aria-hidden>→</span>

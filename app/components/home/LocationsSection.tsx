@@ -24,13 +24,12 @@ interface LocationsSectionProps {
 export function LocationsSection({ areas, scouting }: LocationsSectionProps) {
   if (!areas.length) return null;
   return (
-    <section className="bg-mist-50 py-16 sm:py-28">
+    <section className="bg-paper-100 py-16 sm:bg-mist-50 sm:py-28">
       <Container>
         <Reveal>
           <SectionHeading
-            eyebrow="Where We Work"
             title="Land by Area"
-            description="Every plot we list sits in one of these areas, walked and title-checked by our team."
+            description="Every plot we list sits in one of these areas."
           />
         </Reveal>
 
@@ -44,7 +43,7 @@ export function LocationsSection({ areas, scouting }: LocationsSectionProps) {
                   key={area.slug}
                   to={`/areas/${area.slug}`}
                   className={cn(
-                    "group relative flex flex-col justify-end overflow-hidden rounded-2xl bg-navy-950 sm:col-span-1 sm:aspect-[3/4]",
+                    "group relative flex flex-col justify-end overflow-hidden rounded-none bg-navy-950 sm:col-span-1 sm:aspect-[3/4]",
                     wide ? "col-span-2 aspect-[16/10]" : "aspect-[4/5]"
                   )}
                 >
@@ -58,10 +57,7 @@ export function LocationsSection({ areas, scouting }: LocationsSectionProps) {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/30 to-transparent" />
                   <div className="relative p-4 sm:p-5">
-                    <p className="text-[0.6875rem] uppercase tracking-[0.16em] text-white/70 sm:text-xs sm:tracking-[0.14em]">
-                      {area.district}
-                    </p>
-                    <h3 className="mt-1 font-display text-lg leading-tight text-white sm:text-2xl sm:leading-normal">
+                    <h3 className="font-display text-lg leading-tight text-white sm:text-2xl sm:leading-normal">
                       {area.name}
                     </h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-white/85 sm:mt-2 sm:text-sm">
